@@ -28,10 +28,25 @@ jobs:
         run: pip check
 
       - name: Lint (ruff)
-        run: ruff check src scripts tests
+        run: ruff check src scripts tests ros2
 
       - name: Type-check (mypy)
         run: mypy
 
       - name: Run tests
         run: pytest -v
+
+  ros2:
+    # The ROS 2 node and simulated camera, in the same Docker image the README uses. There are no trained
+    # checkpoints in CI, so these tests use a stand-in predictor; the real models are checked with ros2/live_check.sh.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the ROS 2 image
+        run: docker build -f ros2/Dockerfile -t defect-vision-ros .
+
+      - name: Run the ROS 2 tests
+        run: >-
+          docker run --rm --network none defect-vision-ros
+          bash -c "cd /ros2_ws/src/defect_vision_ros && python -m pytest -v -p no:cacheprovider test"

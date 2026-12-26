@@ -1,0 +1,7 @@
+# The repository's lint settings, plus where the ROS 2 package's own code lives (for import sorting).
+extend = "../pyproject.toml"
+src = ["src/defect_vision_ros"]
+
+[lint.isort]
+# The package's launch/ folder is not the ROS `launch` library.
+known-third-party = ["launch", "launch_ros"]
