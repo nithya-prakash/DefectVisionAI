@@ -1,10 +1,10 @@
 # Demo Assets
 
-## Status: re-recorded 2026-10-14 under the current policy
+## Status: captured under the current policy
 
 The GIF and screenshots in `docs/images/` are real captures of the running demo, re-recorded after the review policy
 changed (temperature 1.4568, confidence threshold 0.74, anomaly gate off; see `configs/inference.yaml`). The earlier
-set (2026-09-18) was recorded with temperature 1.0 and threshold 0.7, so its confidences no longer matched the code.
+set was recorded with temperature 1.0 and threshold 0.7, so its confidences no longer matched the code.
 
 - `01_good_prediction.png`: `test/good/002.png` through the live demo: Prediction `good`, Confidence `0.87`,
   Uncertainty `0.32`, Anomaly score `4.27`, Human review needed `No`.
