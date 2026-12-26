@@ -1,5 +1,7 @@
 # DefectVisionAI
 
+**Why it exists:** Manual visual inspection is slow and inconsistent, and an automatic check that is wrong ships bad parts. DefectVisionAI decides on its own only when it is confident and sends uncertain parts to a person.
+
 Surface-defect inspection prototype for manufactured parts: a PatchCore-style anomaly detector, a supervised ResNet18 classifier, calibrated confidence that routes uncertain parts to a human reviewer, and a FastAPI + PostgreSQL backend with a review workflow. A research prototype on the MVTec AD `metal_nut` benchmark, **not validated on automotive production data**.
 
 [![CI](https://github.com/nithya-prakash/DefectVisionAI/actions/workflows/ci.yml/badge.svg)](https://github.com/nithya-prakash/DefectVisionAI/actions/workflows/ci.yml) ![Python 3.12](https://img.shields.io/badge/python-3.12-blue) ![License MIT](https://img.shields.io/badge/license-MIT-green)
