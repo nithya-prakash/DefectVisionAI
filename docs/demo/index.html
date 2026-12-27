@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DefectVisionAI: 35 held-out parts, decided or sent to a person</title>
+<style>
+  :root { --fg: #1d1d1f; --muted: #5f6368; --bg: #fff; --card: #f6f7f9; --line: #d9dce1; --ok: #1a7f37; --warn: #9a6700; --bad: #b42318; --accent: #0b57d0; }
+  @media (prefers-color-scheme: dark) {
+    :root { --fg: #e8eaed; --muted: #9aa0a6; --bg: #17181a; --card: #222326; --line: #3a3c40; --ok: #4ac26b; --warn: #d4a72c; --bad: #f97066; --accent: #8ab4f8; }
+  }
+  * { box-sizing: border-box }
+  body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--fg); background: var(--bg) }
+  main { max-width: 1180px; margin: 0 auto; padding: 28px 20px 60px }
+  h1 { font-size: 26px; margin: 0 0 6px }
+  p { margin: 6px 0 }
+  a { color: var(--accent) }
+  .muted { color: var(--muted) }
+  .note { background: var(--card); border-left: 3px solid var(--warn); padding: 8px 12px; margin: 14px 0; font-size: 14px }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin: 16px 0 }
+  .stat { background: var(--card); border-radius: 8px; padding: 12px 14px }
+  .stat b { display: block; font-size: 24px }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 16px 0 10px }
+  .bar button { border: 1px solid var(--line); background: var(--bg); color: var(--fg); border-radius: 16px; padding: 4px 12px; cursor: pointer; font: inherit; font-size: 14px }
+  .bar button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--bg) }
+  .bar label { margin-left: auto; font-size: 14px }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px }
+  .part { border: 1px solid var(--line); border-radius: 8px; overflow: hidden }
+  .part img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; background: #000 }
+  .part .body { padding: 8px 10px; font-size: 13.5px }
+  .row { display: flex; justify-content: space-between; gap: 6px }
+  .tag { display: inline-block; border-radius: 4px; padding: 0 6px; font-size: 12px; font-weight: 600; white-space: nowrap }
+  .t-auto { background: #1a7f3722; color: var(--ok) }
+  .t-review { background: #9a670022; color: var(--warn) }
+  .meter { position: relative; height: 6px; background: var(--line); border-radius: 3px; margin: 6px 0 2px }
+  .meter span { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; background: var(--accent) }
+  .meter i { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--fg) }
+  .bad { color: var(--bad); font-weight: 600 }
+  .ok { color: var(--ok); font-weight: 600 }
+  footer { margin-top: 30px; font-size: 13px }
+</style>
+</head>
+<body>
+<main>
+  <h1>DefectVisionAI</h1>
+  <p>Checks photos of metal parts for surface defects, decides on its own only when it is confident, and sends the rest to a person.
+    This page shows what the deployed model decided for each of the 35 test images it never saw in training. <a href="https://github.com/nithya-prakash/DefectVisionAI">Code and method</a>.</p>
+  <div class="note">The images are MVTec AD <code>metal_nut</code> benchmark photos, not automotive production data. Each card shows the classifier's
+    calibrated confidence against the review threshold (the black line); below it, the part goes to a person. The heatmap is PatchCore's anomaly map:
+    it shows where the part looks unlike the good training parts, and it doesn't change the decision. Built by running the code once; the numbers match
+    the repository's stored test result. 35 images give wide error bars.</div>
+
+  <div class="stats" id="stats"></div>
+
+  <div class="bar" id="filters">
+    <label><input type="checkbox" id="heat"> Show heatmaps</label>
+  </div>
+  <div class="grid" id="grid"></div>
+
+  <footer class="muted">Images: <a href="https://www.mvtec.com/company/research/datasets/mvtec-ad">MVTec Anomaly Detection dataset</a> (MVTec Software GmbH),
+    shown resized to 224 px with anomaly heatmaps added, under <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>
+    (non-commercial; the images and heatmaps on this page are shared under the same licence).
+    P. Bergmann, K. Batzner, M. Fauser, D. Sattlegger, C. Steger: "The MVTec Anomaly Detection Dataset", IJCV 2021.</footer>
+</main>
+<script>
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const FILTERS = [
+  ["all", "All 35", () => true],
+  ["auto", "Decided automatically", r => !r.needs_review],
+  ["review", "Sent to a person", r => r.needs_review],
+  ["wrong", "Wrong prediction", r => !r.correct],
+];
+
+fetch("data.json").then(r => r.json()).then(data => {
+  const imgs = data.images;
+  const auto = imgs.filter(r => !r.needs_review), review = imgs.filter(r => r.needs_review);
+  const caught = review.filter(r => !r.correct).length;
+  document.getElementById("stats").innerHTML = [
+    [`${auto.length} of ${imgs.length}`, `decided automatically, ${auto.filter(r => r.correct).length} correct`],
+    [review.length, `sent to a person, including all ${caught} wrong predictions`],
+    [`${imgs.filter(r => r.correct).length} / ${imgs.length}`, "classifier correct before review"],
+    [data.threshold, `review threshold (temperature ${data.temperature})`],
+  ].map(([b, t]) => `<div class="stat"><b>${b}</b>${t}</div>`).join("");
+
+  let filter = "all";
+  const heat = document.getElementById("heat");
+  const bar = document.getElementById("filters");
+  bar.insertAdjacentHTML("afterbegin", FILTERS.map(([k, label]) => `<button data-k="${k}">${label}</button>`).join(""));
+
+  function render() {
+    bar.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.k === filter));
+    const keep = FILTERS.find(f => f[0] === filter)[2];
+    document.getElementById("grid").innerHTML = imgs.filter(keep).map(r => `
+      <div class="part">
+        <img src="${heat.checked ? r.heatmap : r.image}" alt="${esc(r.id)}: ${esc(r.true)}" loading="lazy">
+        <div class="body">
+          <div class="row"><span>${esc(r.id)}</span>${r.needs_review ? '<span class="tag t-review">to a person</span>' : '<span class="tag t-auto">automatic</span>'}</div>
+          <div>True: <b>${esc(r.true)}</b> · Predicted: <span class="${r.correct ? "ok" : "bad"}">${esc(r.pred)}</span></div>
+          <div class="meter" title="confidence ${r.confidence}"><span style="width:${r.confidence * 100}%"></span><i style="left:${data.threshold * 100}%"></i></div>
+          <div class="muted">Confidence ${r.confidence.toFixed(2)} · anomaly score ${r.anomaly_score.toFixed(2)}</div>
+        </div>
+      </div>`).join("");
+  }
+  bar.addEventListener("click", e => { if (e.target.dataset.k) { filter = e.target.dataset.k; render(); } });
+  heat.addEventListener("change", render);
+  render();
+});
+</script>
+</body>
+</html>
