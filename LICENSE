@@ -20,6 +20,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-Note: this license covers the code in this repository only. The MVTec AD
+Note: this license covers the code in this repository only, except the
+detection/ folder, which is licensed under AGPL-3.0 (see detection/LICENSE). The MVTec AD
 dataset used for evaluation is separately licensed under CC BY-NC-SA 4.0 by
 MVTec Software GmbH — see data/README.md.

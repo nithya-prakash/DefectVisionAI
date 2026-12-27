@@ -86,4 +86,4 @@ detection/
   weights/              yolov8n_welding.pt
 ```
 
-Data is licensed CC0 by its authors. Code: MIT, like the rest of this repository. Ultralytics YOLOv8 is AGPL-3.0, so check its terms before reusing the trained weights or the training code commercially.
+Data is licensed CC0 by its authors. This folder, including the trained weights, is licensed under AGPL-3.0 ([LICENSE](LICENSE)) because it builds on Ultralytics YOLOv8. The rest of the repository is MIT.

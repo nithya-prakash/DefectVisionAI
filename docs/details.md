@@ -215,9 +215,10 @@ end to end, Grad-CAM, and the Docker Compose stack with Postgres.
 figures stay ignored. Temperature calibration: out-of-fold ECE improved (0.121 to 0.080, T = 1.457), but **ECE on the
 test images with the adopted temperature has not been measured**.
 
-## Licensing: three separate things
+## Licensing: four separate things
 
-- **This repository's code:** MIT (`LICENSE`).
+- **This repository's code:** MIT (`LICENSE`), except `detection/`.
+- **`detection/`, including its trained weights:** AGPL-3.0 (`detection/LICENSE`), because it builds on Ultralytics YOLOv8.
 - **MVTec AD images:** CC BY-NC-SA 4.0 (non-commercial, attribution, share-alike). That is what several secondary sources
   (dataset cards, library documentation, MVTec's pages for its sibling datasets) state; I could not retrieve MVTec's own
   MVTec AD page, so the project's `data/README.md` remains the record of how the data was obtained. The images are not
