@@ -22,6 +22,7 @@ Surface-defect inspection prototype for manufactured parts: a PatchCore-style an
 | Human-review policy (threshold 0.74) | 57% reviewed, 15 auto-decided, auto-accuracy 1.00 [0.80, 1.00]; out-of-fold 0.907 [0.784, 0.963] | 35 test images; 80-image pool, 5-fold CV | `python scripts/evaluate_review_policy.py validate` |
 | Weld defect localisation (separate YOLOv8n experiment, different dataset, not comparable to the rows above) | mAP50 0.588 on 126 test images; 0.581 after dropping 55 with near-copies in training; `Defect` class AP50 only 0.26 to 0.36 | CC0 welding dataset, 301 boxes; single run | see [detection/README.md](detection/README.md) |
 | ROS 2 node, simulated camera (Jazzy, Docker) | 35 / 35 same class, confidence and review decision as the row above; about 0.4 s per frame on CPU | the same 35 images, streamed as ROS image messages | `ros2/live_check.sh`, see [ros2/README.md](ros2/README.md) |
+| ROS 2 node in C++ (rclcpp + ONNX Runtime) | 35 / 35 same class, confidence and review decision; median 85 to 94 ms per frame against 127 to 142 ms for the Python node doing the same work | the same 35 images | `NODE=cpp ros2/live_check.sh`, see [ros2/README.md](ros2/README.md#c-node) |
 | Tests and checks | 112 tests pass; ruff, mypy and `pip check` clean | clean Linux containers, arm64 native and x86_64 emulated | `pytest` |
 
 **Honest reading:** 35 test images (7 good) give wide intervals, so PatchCore and the classifier cannot be separated on defect detection, and "no auto-decided error" rests on 15 images. The review threshold and temperature were chosen on out-of-fold predictions from cross-validation models (accuracy 0.70, not the deployed checkpoint), frozen in `reports/metrics/review_policy_frozen.json` before the test images were scored once. Temperature calibration improved out-of-fold ECE (0.121 to 0.080), but ECE on the test images with the adopted temperature was **not measured**. About half of all images go to a person at this threshold. The 115-image benchmark and the 35-image comparison are different protocols and are not interchangeable. These checks have not run on GitHub Actions since the latest changes.
@@ -57,7 +58,7 @@ flowchart TD
     I --> J[FastAPI] --> K[Streamlit demo]
 ```
 
-PyTorch, torchvision, scikit-learn, scikit-image, OpenCV, FastAPI, SQLAlchemy, PostgreSQL, ROS 2 Jazzy, Docker, GitHub Actions. The anomaly-score review gate exists in code but is disabled: on the validation pool it would send about 95% of images to review.
+PyTorch, torchvision, scikit-learn, scikit-image, OpenCV, FastAPI, SQLAlchemy, PostgreSQL, ROS 2 Jazzy (Python and C++17 with rclcpp), ONNX Runtime, Docker, GitHub Actions. The anomaly-score review gate exists in code but is disabled: on the validation pool it would send about 95% of images to review.
 
 ## Usage
 
@@ -77,12 +78,12 @@ Uploads are limited to 10 MiB per image, 16 files per batch (so a batch request 
 - The classifier's weakest class is `bent` (recall 0.43); PatchCore-lite is a simplified variant (random coreset, k=1).
 - The review policy was validated on cross-validation models, not the deployed checkpoint; the anomaly gate is off.
 - No authentication, rate limiting or TLS; tests do not cover training loops, Grad-CAM or the Postgres compose stack.
-- The ROS 2 node was tested only with a simulated camera and recorded images, **not on a robot or a real camera**; it inspects one frame at a time (about 0.4 s on CPU) and drops frames that arrive faster.
+- The ROS 2 node was tested only with a simulated camera and recorded images, **not on a robot or a real camera**; it inspects one frame at a time (about 0.2 to 0.4 s in Python, 0.1 s in C++, on CPU) and drops frames that arrive faster. The C++ node has no anomaly score.
 - **`docker-compose.yml` ships a demo-only Postgres password (`automotive`) and publishes Postgres (5440) and the API (8020) on all host interfaces.** Do not deploy with the default password or those open ports.
 - Four separate licensing points. Code: MIT, except `detection/`, which uses Ultralytics YOLOv8 and is AGPL-3.0, including its trained weights ([detection/LICENSE](detection/LICENSE)). MVTec AD images: CC BY-NC-SA 4.0 (non-commercial, attribution, share-alike); only the 35 test images are redistributed, resized to 224 px with heatmaps, in `docs/demo/` and on the demo page, credited and under the same licence; the Hugging Face mirror's own "MIT" tag is not relied on. ResNet18 ImageNet weights (torchvision): I found no separate license for them, and whether ImageNet's non-commercial terms extend to pretrained weights is unsettled; the API Docker image bundles them, so check before publishing the image. Use here is non-commercial research.
 
 ## More
 
-`detection/` holds a self-contained YOLOv8 object-detection experiment on a public welding dataset, with its own environment, tests and README; the main project's `112 tests` figure does not include it. `ros2/` runs the same detector as a ROS 2 node in Docker, with its own 16 tests in a separate CI job ([ros2/README.md](ros2/README.md)).
+`detection/` holds a self-contained YOLOv8 object-detection experiment on a public welding dataset, with its own environment, tests and README; the main project's `112 tests` figure does not include it. `ros2/` runs the same detector as a ROS 2 node in Docker, with 17 Python and 22 C++ tests in a separate CI job ([ros2/README.md](ros2/README.md)).
 
 Layout: `src/automotive_vision/` (api, inference, models, training, data, database, active_learning), `scripts/`, `configs/`, `demo/`, `docker/`, `tests/`, `reports/` (tracked metric JSONs), `docs/demo/` (the static demo gallery), `ros2/`. Checks: `pip check && ruff check src scripts tests ros2 && mypy && pytest`. Dataset notes, full results, API hardening, dependency and test details: [docs/details.md](docs/details.md). Code: MIT, except `detection/` (AGPL-3.0). Data: MVTec AD (CC BY-NC-SA 4.0), fetched by `scripts/download_data.py`, not stored in the repo.
