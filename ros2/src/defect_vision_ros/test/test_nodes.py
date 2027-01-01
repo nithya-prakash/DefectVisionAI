@@ -23,6 +23,7 @@ from sensor_msgs.msg import Image
 from defect_vision_ros.camera_sim_node import CameraSimNode
 from defect_vision_ros.inspector_node import InspectorNode
 from defect_vision_ros.messages import rgb_to_image_msg
+from defect_vision_ros.replay_check import compare
 
 
 class FakePredictor:
@@ -161,3 +162,13 @@ def test_camera_sim_waits_for_a_subscriber_then_publishes_each_image_once(ros, t
     assert len(frames) == 2  # loop=false: each image once
     assert [(f.encoding, f.width, f.height, f.step) for f in frames] == [("rgb8", 4, 3, 12)] * 2
     assert [f.data[0] for f in frames] == [100, 200]  # sorted by file name
+
+
+def test_replay_check_without_an_anomaly_model_expects_nan():
+    # The C++ node has no anomaly model: with anomaly=False a NaN score matches and a number does not.
+    expected = {"id": "flip/014.png", "true": "flip", "pred": "flip", "confidence": 0.97, "anomaly_score": 5.5}
+    msg = InspectionResult(predicted_class="flip", confidence=0.97, needs_human_review=False, anomaly_score=math.nan)
+    assert compare(expected, msg, 0.74, anomaly=False)["match"]
+    assert not compare(expected, msg, 0.74)["match"]  # the Python node must send the score
+    msg.anomaly_score = 5.5
+    assert not compare(expected, msg, 0.74, anomaly=False)["match"]

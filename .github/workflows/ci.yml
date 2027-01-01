@@ -37,8 +37,9 @@ jobs:
         run: pytest -v
 
   ros2:
-    # The ROS 2 node and simulated camera, in the same Docker image the README uses. There are no trained
-    # checkpoints in CI, so these tests use a stand-in predictor; the real models are checked with ros2/live_check.sh.
+    # The ROS 2 nodes (Python and C++) and simulated camera, in the same Docker image the README uses. There are
+    # no trained checkpoints in CI, so these tests use a stand-in model; the real ones are checked with
+    # ros2/live_check.sh. The C++ package is compiled with warnings as errors during the image build.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -50,3 +51,9 @@ jobs:
         run: >-
           docker run --rm --network none defect-vision-ros
           bash -c "cd /ros2_ws/src/defect_vision_ros && python -m pytest -v -p no:cacheprovider test"
+
+      - name: Run the C++ node's tests
+        run: >-
+          docker run --rm --network none defect-vision-ros
+          bash -c "cd /ros2_ws && colcon test --packages-select defect_vision_cpp --return-code-on-test-failure
+          --event-handlers console_direct+"

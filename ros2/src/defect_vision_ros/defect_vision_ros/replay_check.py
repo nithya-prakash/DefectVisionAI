@@ -3,6 +3,7 @@ reports/metrics/review_policy_evaluation.json, where the same checkpoints scored
 
 Run it while the inspector node is running:
     ros2 run defect_vision_ros replay_check --images /images --output /tmp/replay_check.json
+For the C++ node, which has no anomaly model, add --no-anomaly: every score must then be NaN.
 Exit code 0 only if every image matches and the review counts equal the evaluation's.
 """
 
@@ -39,9 +40,11 @@ def wait_for(node: Node, condition: Callable[[], bool], timeout: float, what: st
         rclpy.spin_once(node, timeout_sec=0.05)
 
 
-def compare(expected: dict[str, Any], msg: InspectionResult, threshold: float) -> dict[str, Any]:
+def compare(
+    expected: dict[str, Any], msg: InspectionResult, threshold: float, anomaly: bool = True
+) -> dict[str, Any]:
     confidence_diff = abs(msg.confidence - expected["confidence"])
-    expected_score = expected.get("anomaly_score")
+    expected_score = expected.get("anomaly_score") if anomaly else None
     if expected_score is None:
         anomaly_diff = 0.0 if math.isnan(msg.anomaly_score) else math.inf
     else:
@@ -98,6 +101,9 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--inference-config", type=Path, default=Path("/app/configs/inference.yaml"))
     parser.add_argument("--timeout", type=float, default=60.0, help="seconds to wait for each result")
     parser.add_argument("--output", type=Path, help="write the per-image rows and the summary as JSON")
+    parser.add_argument(
+        "--no-anomaly", action="store_true", help="the node has no anomaly model: expect NaN scores (C++ node)"
+    )
     args = parser.parse_args(remove_ros_args(sys.argv if argv is None else argv)[1:])
 
     evaluation = json.loads(args.evaluation.read_text())["test"]
@@ -130,7 +136,7 @@ def main(argv: list[str] | None = None) -> None:
             wait_for(node, lambda key=key: key in received, args.timeout, f"the result for {expected['id']}")
             msg, arrived = received.pop(key)
             round_trips.append((arrived - sent) * 1000)
-            rows.append(compare(expected, msg, threshold))
+            rows.append(compare(expected, msg, threshold, anomaly=not args.no_anomaly))
     finally:
         node.destroy_node()
         rclpy.try_shutdown()
