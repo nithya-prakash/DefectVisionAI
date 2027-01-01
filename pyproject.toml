@@ -39,6 +39,12 @@ dev = [
     "nbclient>=0.10",
     "ipykernel>=6.29",
 ]
+# scripts/export_onnx.py: the classifier as ONNX for the C++ ROS 2 node (versions it was checked with)
+onnx = [
+    "onnx>=1.24",
+    "onnxscript>=0.7",
+    "onnxruntime>=1.32",
+]
 
 [tool.setuptools.packages.find]
 where = ["src"]
